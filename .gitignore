@@ -1,0 +1,13 @@
+node_modules/
+.env*
+!.env.example
+data/
+*.log
+.DS_Store
+
+# 编辑器与临时文件
+.idea/
+.vscode/
+*.tmp
+*.swp
+coverage/

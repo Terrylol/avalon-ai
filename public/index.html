@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#edf2ef" />
+    <title>阿瓦隆 · AI 圆桌</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23163c33'/%3E%3Ctext x='20' y='29' text-anchor='middle' font-size='30' fill='%23d5dfbd'%3E✧%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="header">
+        <a class="brand" href="/" aria-label="阿瓦隆 AI 圆桌首页"
+          ><span class="brand-mark">✧</span
+          ><span>阿瓦隆<small>AI ROUNDTABLE</small></span></a
+        >
+        <nav class="main-nav" aria-label="主要功能">
+          <span class="nav-current" aria-current="page"
+            ><span aria-hidden="true">◈</span> 圆桌观战</span
+          >
+          <button id="knowledge" class="nav-button">
+            <span aria-hidden="true">▤</span> 经验与复盘
+          </button>
+          <button id="statistics-open" class="nav-button">
+            <span aria-hidden="true">▥</span> 胜率统计
+          </button>
+        </nav>
+        <div class="header-actions">
+          <span id="connection" class="connection">本机运行</span
+          ><button id="settings" class="button subtle">模型配置</button
+          ><button id="rules" class="icon-button" aria-label="游戏规则">
+            ?
+          </button>
+        </div>
+      </header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <p id="mode-label" class="eyebrow">5人局 · 全 AI 观战</p>
+            <h1>圆桌观战<span class="heading-dot">.</span></h1>
+            <p class="heading-caption">观察推理，见证每一次选择。</p>
+          </div>
+          <div class="view-field">
+            <div class="select-field">
+              <label for="player-count">新局人数</label
+              ><select id="player-count">
+                <option value="5">5 人局</option>
+                <option value="6">6 人局</option>
+                <option value="7">7 人局</option>
+              </select>
+            </div>
+            <div class="select-field">
+              <label for="view">观战视角</label
+              ><select id="view">
+                <option value="public">公开视角</option>
+                <option value="god">上帝视角 · 全部秘密</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="error" class="error-banner" role="alert" hidden></div>
+        <div id="view-notice" class="view-notice" hidden></div>
+        <div id="session-notice" class="view-notice" hidden>
+          另一标签正在管理此局，此页只读。关闭该标签后，刷新此页可接管。
+        </div>
+        <div class="game-layout">
+          <section class="chamber" aria-label="圆桌与任务进度">
+            <div class="board-heading">
+              <span>任务进程</span><span>三次成功后进入刺杀阶段</span>
+            </div>
+            <div class="quest-track" id="quest-track"></div>
+            <div class="table-scene">
+              <div class="orbit orbit-outer"></div>
+              <div class="orbit orbit-inner"></div>
+              <div class="table-top">
+                <div class="table-lines"></div>
+                <div id="table-content" class="table-content"></div>
+              </div>
+              <div id="seats"></div>
+            </div>
+            <div class="chamber-footer">
+              <div id="rejections" class="rejections"></div>
+              <div class="legend">
+                <span><i class="dot blue"></i>任务成功</span
+                ><span><i class="dot red"></i>任务失败</span><span>♛ 队长</span>
+              </div>
+            </div>
+          </section>
+          <section class="chronicle" aria-label="对局记录">
+            <div class="panel-heading">
+              <div>
+                <p class="panel-eyebrow">圆桌纪事</p>
+                <h2>议事记录</h2>
+              </div>
+              <span id="event-count">等待开局</span>
+            </div>
+            <div
+              id="feed"
+              class="feed"
+              aria-live="polite"
+              aria-relevant="additions"
+            ></div>
+            <div id="activity" class="activity"></div>
+          </section>
+        </div>
+        <div class="control-bar">
+          <div class="status">
+            <span id="status-light" class="status-light"></span>
+            <div>
+              <strong id="status-title">圆桌尚未开席</strong
+              ><span id="status-subtitle">配置模型，或先看一局规则演示</span>
+            </div>
+          </div>
+          <div class="play-controls">
+            <label class="speed-label"
+              >间隔<select id="speed" aria-label="自动推进间隔">
+                <option value="300">0.3 秒</option>
+                <option value="1100" selected>1 秒</option>
+                <option value="2500">2.5 秒</option>
+              </select></label
+            ><button id="step" class="button subtle" disabled>下一步 →</button
+            ><button id="play" class="button primary">开始 AI 对局</button
+            ><button
+              id="automation-open"
+              class="button subtle automation-button"
+            >
+              全自动
+            </button>
+          </div>
+        </div>
+        <div class="automation-bar">
+          <span id="automation-status" role="status"></span
+          ><button id="automation-stop" class="button subtle" hidden>
+            停止全自动
+          </button>
+        </div>
+        <footer class="bottom-bar">
+          <div class="footer-actions">
+            <details id="more-actions" class="more-actions">
+              <summary>对局操作 <span aria-hidden="true">⌄</span></summary>
+              <div class="more-menu">
+                <button id="new" hidden>开始新对局</button>
+                <button id="demo">规则演示</button>
+              </div>
+            </details>
+          </div>
+          <div class="footer-meta">
+            <span id="save-status">进度保存在此浏览器</span
+            ><span id="knowledge-status">正在连接经验库…</span>
+          </div>
+        </footer>
+      </main>
+    </div>
+    <dialog id="automation-dialog" class="modal">
+      <div class="modal-heading">
+        <h2>全自动模式</h2>
+        <button
+          class="icon-button"
+          data-close="automation-dialog"
+          aria-label="关闭全自动设置"
+        >
+          ×
+        </button>
+      </div>
+      <p class="muted">
+        自动游戏 → 归档 → 全员复盘 → 直接保存经验 →
+        下一局。失败持续重试，最长间隔60秒；压缩失败保留经验并继续。
+      </p>
+      <div class="field">
+        <label for="automation-count">目标局数（含当前未完成的真实对局）</label
+        ><input
+          id="automation-count"
+          type="number"
+          min="1"
+          step="1"
+          value="10"
+        />
+      </div>
+      <label class="check"
+        ><input
+          id="automation-infinite"
+          type="checkbox"
+        />不限局数，直到手动停止</label
+      >
+      <p class="muted small">
+        保持页面打开。刷新后暂停，可恢复；停止时完成当前请求并保存。使用各座位当前模型复盘，全局模型压缩经验。自动总结保存在本机单局档案。
+      </p>
+      <div class="memory-tools">
+        <button id="automation-start" class="button primary">开始一组</button
+        ><button id="automation-resume" class="button subtle" hidden>
+          恢复上次进度
+        </button>
+      </div>
+    </dialog>
+    <dialog id="statistics-dialog" class="modal memory-modal">
+      <div class="modal-heading">
+        <h2>胜率统计</h2>
+        <button
+          class="icon-button"
+          data-close="statistics-dialog"
+          aria-label="关闭统计"
+        >
+          ×
+        </button>
+      </div>
+      <p class="muted small">
+        统计本机所有已归档真实对局，按最终胜负计数；演示和未结束对局不计入。零样本显示
+        —。
+      </p>
+      <label for="statistics-mode">人数筛选</label
+      ><select id="statistics-mode">
+        <option value="all">全部人数</option>
+        <option value="5">5人局</option>
+        <option value="6">6人局</option>
+        <option value="7">7人局</option>
+      </select>
+      <button id="statistics-refresh" class="button subtle">刷新统计</button>
+      <div id="statistics-content"></div>
+    </dialog>
+    <dialog id="config-dialog" class="modal">
+      <form id="config-form">
+        <div class="modal-heading">
+          <div>
+            <p class="eyebrow">模型接入</p>
+            <h2>模型配置</h2>
+          </div>
+          <button
+            type="button"
+            class="icon-button"
+            data-close="config-dialog"
+            aria-label="关闭模型配置"
+          >
+            ×
+          </button>
+        </div>
+        <p class="muted">填写 OpenAI 兼容接口。各座位留空时沿用全局设置。</p>
+        <div class="field">
+          <label for="base-url">接口地址</label
+          ><input
+            id="base-url"
+            type="url"
+            placeholder="https://your-provider.com/v1"
+            autocomplete="off"
+          /><small>支持基础地址或完整的 /chat/completions 地址</small>
+        </div>
+        <div class="field">
+          <label for="api-key">API Key</label
+          ><input
+            id="api-key"
+            type="password"
+            placeholder="sk-…"
+            autocomplete="off"
+          />
+        </div>
+        <div class="field">
+          <label for="model">模型名</label
+          ><input
+            id="model"
+            placeholder="填写服务商提供的模型 ID"
+            autocomplete="off"
+          />
+        </div>
+        <details class="seat-overrides">
+          <summary>为不同座位指定模型</summary>
+          <div id="seat-configs"></div>
+        </details>
+        <label class="check"
+          ><input id="json-mode" type="checkbox" checked />发送 JSON 模式参数
+          <span class="muted">接口不支持时可关闭</span></label
+        ><label class="check"
+          ><input id="remember" type="checkbox" />将接口与 Key
+          保存在本机浏览器</label
+        >
+        <p class="muted small">
+          未勾选时，Key
+          仅保留到页面关闭。勾选后以明文存入此浏览器。对局记录和导出文件均不包含
+          Key。
+        </p>
+        <div id="test-result" class="test-result" role="status"></div>
+        <div class="modal-actions">
+          <button id="test-connection" type="button" class="button subtle">
+            测试全局连接</button
+          ><button type="submit" class="button primary" id="save-config">
+            保存配置
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="rules-dialog" class="modal rules-modal">
+      <div class="modal-heading">
+        <h2>5–7人阿瓦隆</h2>
+        <button
+          class="icon-button"
+          data-close="rules-dialog"
+          aria-label="关闭规则"
+        >
+          ×
+        </button>
+      </div>
+      <p>
+        5人：3正义／2邪恶；6人：4正义／2邪恶；7人：4正义／3邪恶。全员不会出局，身份在终局前保密。
+      </p>
+      <div class="role-list">
+        <p><b>梅林</b>知道全部邪恶角色，需要隐藏自己。</p>
+        <p><b>派西维尔</b>看到梅林与莫甘娜，但无法区分。</p>
+        <p><b>忠臣</b>根据发言、票型与任务结果判断。</p>
+        <p>
+          <b>莫甘娜、刺客与爪牙</b
+          >邪恶者互相认识（爪牙仅在7人局出现），争取破坏任务或找到梅林。
+        </p>
+      </div>
+      <ol>
+        <li>
+          队长提队，全员依次讨论并秘密投票。赞成票须严格超过半数：5人需3票，6或7人需4票，平票否决。
+        </li>
+        <li>
+          任务人数：5人局 <b>2、3、2、3、3</b>；6人局
+          <b>2、3、4、3、4</b>；7人局
+          <b>2、3、3、4、4</b
+          >。正义只能投成功，邪恶可投成功或失败。通常一张失败票即失败；<b>7人局第4项任务需要两张失败票才失败</b>。
+        </li>
+        <li>三项任务失败，或同一任务连续五次拒队，邪恶获胜。</li>
+        <li>
+          三项任务成功后，全体邪恶者私下讨论。刺客指认梅林，命中则邪恶获胜，否则正义获胜。
+        </li>
+      </ol>
+      <p class="muted">
+        本版采用提队后逐个发言、再投票的固定节奏。刺杀密议只对邪恶阵营可见。演示使用预设规则决策，无需
+        API。
+      </p>
+      <a
+        href="https://avalon.fun/pdfs/rules.pdf"
+        target="_blank"
+        rel="noreferrer"
+        >查看游戏规则书 ↗</a
+      >
+    </dialog>
+    <dialog id="player-dialog" class="modal player-modal">
+      <div class="modal-heading">
+        <h2 id="player-title"></h2>
+        <button
+          class="icon-button"
+          data-close="player-dialog"
+          aria-label="关闭角色详情"
+        >
+          ×
+        </button>
+      </div>
+      <div id="player-content"></div>
+    </dialog>
+    <dialog id="memory-dialog" class="modal memory-modal">
+      <div class="modal-heading">
+        <div>
+          <p class="eyebrow" id="memory-provider">经验库</p>
+          <h2>经验与复盘</h2>
+        </div>
+        <button
+          class="icon-button"
+          data-close="memory-dialog"
+          aria-label="关闭经验库"
+        >
+          ×
+        </button>
+      </div>
+      <p class="muted small">
+        按身份积累，模型间共用。单局档案自动保存在本机。普通复盘结果仅在当前页面暂存，刷新后丢弃；勾选并保存的经验才进入正式经验库。每局最多读取本身份与通用经验各十条，局中不更新。
+      </p>
+      <nav class="memory-tools" aria-label="档案与经验">
+        <button id="tab-archives" class="button primary" aria-pressed="true">
+          单局档案</button
+        ><button
+          id="tab-experiences"
+          class="button subtle"
+          aria-pressed="false"
+        >
+          正式经验
+        </button>
+      </nav>
+      <div class="memory-tools">
+        <button id="memory-refresh" class="button subtle">刷新</button
+        ><button data-experience-tool id="memory-export" class="button subtle">
+          导出经验库</button
+        ><label data-experience-tool class="button subtle file-button"
+          >导入经验库<input
+            id="memory-import"
+            type="file"
+            accept="application/json,.json"
+        /></label>
+      </div>
+      <div id="memory-error" class="test-result" role="status" hidden></div>
+      <section id="archives-section" class="detail-block">
+        <h3>单局档案与复盘</h3>
+        <div class="review-toolbar">
+          <select id="review-select" aria-label="选择待复盘对局"></select
+          ><button id="review-all" class="button primary" hidden>
+            一键复盘整局
+          </button>
+        </div>
+        <p id="review-budget" class="muted small"></p>
+        <p
+          id="review-progress"
+          class="review-progress"
+          role="status"
+          hidden
+        ></p>
+        <div id="review-content"></div>
+      </section>
+      <section id="experiences-section" class="detail-block" hidden>
+        <div class="memory-list-heading">
+          <h3>正式经验 <span id="experience-count"></span></h3>
+          <select id="pool-filter" aria-label="筛选经验身份"></select>
+        </div>
+        <p id="pool-counts" class="muted small"></p>
+        <p class="muted small">
+          每池超过 10 条时，使用全局模型自动合并为 5 条，每条最多 800
+          字。直接替换，不保留历史；失败时保留经验，可重试。
+        </p>
+        <button id="compression-retry" class="button subtle" hidden>
+          重试压缩超限经验池
+        </button>
+        <div id="experience-list"></div>
+      </section>
+      <details id="manual-section" class="detail-block" hidden>
+        <summary>手动添加正式经验</summary>
+        <form id="experience-form">
+          <div class="field">
+            <label for="experience-pool">适用身份</label
+            ><select id="experience-pool"></select>
+          </div>
+          <div class="field">
+            <label for="experience-text">经验内容</label
+            ><textarea
+              id="experience-text"
+              required
+              maxlength="800"
+              placeholder="例如：任务成功只能说明没有失败票，不能单独证明队员的身份。"
+            ></textarea>
+          </div>
+          <button id="add-experience" class="button primary" type="submit">
+            保存经验
+          </button>
+        </form>
+      </details>
+    </dialog>
+    <div id="toast" class="toast" role="status" hidden></div>
+  </body>
+</html>
