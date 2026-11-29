@@ -353,99 +353,198 @@
       </div>
       <div id="player-content"></div>
     </dialog>
-    <dialog id="memory-dialog" class="modal memory-modal">
-      <div class="modal-heading">
+    <dialog id="memory-dialog" class="modal knowledge-workbench">
+      <header class="knowledge-heading">
         <div>
-          <p class="eyebrow" id="memory-provider">经验库</p>
+          <p class="eyebrow" id="memory-provider">档案与经验</p>
           <h2>经验与复盘</h2>
         </div>
-        <button
-          class="icon-button"
-          data-close="memory-dialog"
-          aria-label="关闭经验库"
-        >
-          ×
-        </button>
-      </div>
-      <p class="muted small">
-        按身份积累，模型间共用。单局档案自动保存在本机。普通复盘结果仅在当前页面暂存，刷新后丢弃；勾选并保存的经验才进入正式经验库。每局最多读取本身份与通用经验各十条，局中不更新。
-      </p>
-      <nav class="memory-tools" aria-label="档案与经验">
-        <button id="tab-archives" class="button primary" aria-pressed="true">
-          单局档案</button
-        ><button
-          id="tab-experiences"
-          class="button subtle"
-          aria-pressed="false"
-        >
-          正式经验
-        </button>
+        <div class="knowledge-heading-actions">
+          <button id="memory-refresh" class="button subtle">刷新</button
+          ><button
+            class="icon-button"
+            data-close="memory-dialog"
+            aria-label="关闭经验与复盘"
+          >
+            ×
+          </button>
+        </div>
+      </header>
+      <nav class="knowledge-tabs" aria-label="经验与复盘功能">
+        <button id="tab-archives" aria-pressed="true">对局复盘</button
+        ><button id="tab-experiences" aria-pressed="false">经验库</button>
       </nav>
-      <div class="memory-tools">
-        <button id="memory-refresh" class="button subtle">刷新</button
-        ><button data-experience-tool id="memory-export" class="button subtle">
-          导出经验库</button
-        ><label data-experience-tool class="button subtle file-button"
-          >导入经验库<input
-            id="memory-import"
-            type="file"
-            accept="application/json,.json"
-        /></label>
-      </div>
-      <div id="memory-error" class="test-result" role="status" hidden></div>
-      <section id="archives-section" class="detail-block">
-        <h3>单局档案与复盘</h3>
-        <div class="review-toolbar">
-          <select id="review-select" aria-label="选择待复盘对局"></select
-          ><button id="review-all" class="button primary" hidden>
+      <div
+        id="memory-error"
+        class="knowledge-notice"
+        role="status"
+        hidden
+      ></div>
+      <section
+        id="archives-section"
+        class="review-workspace"
+        aria-label="对局复盘"
+      >
+        <div class="review-picker">
+          <label for="review-select">选择对局</label
+          ><select id="review-select"></select
+          ><button id="archive-view" class="button subtle" disabled>
+            查看完整档案 ↗</button
+          ><button id="review-all" class="button subtle" hidden>
             一键复盘整局
           </button>
         </div>
-        <p id="review-budget" class="muted small"></p>
+        <p id="review-budget" class="workspace-caption"></p>
+        <div
+          id="review-actors"
+          class="review-actors"
+          role="group"
+          aria-label="选择复盘人物"
+        ></div>
         <p
           id="review-progress"
           class="review-progress"
           role="status"
           hidden
         ></p>
-        <div id="review-content"></div>
+        <div id="review-content" class="workspace-scroll"></div>
+        <footer class="workspace-actions">
+          <span id="review-selection" class="muted small"></span>
+          <div>
+            <button id="review-generate" class="button primary" hidden>
+              生成当前人物复盘</button
+            ><button id="review-save" class="button primary" hidden>
+              保存选中经验
+            </button>
+          </div>
+        </footer>
       </section>
-      <section id="experiences-section" class="detail-block" hidden>
-        <div class="memory-list-heading">
-          <h3>正式经验 <span id="experience-count"></span></h3>
-          <select id="pool-filter" aria-label="筛选经验身份"></select>
+      <section
+        id="experiences-section"
+        class="experience-workspace"
+        aria-label="经验库"
+        hidden
+      >
+        <div class="bank-heading">
+          <p>
+            已保存的经验用于未来新局，当前局保持不变。<span
+              id="experience-count"
+            ></span>
+          </p>
+          <div class="bank-actions">
+            <button id="experience-new" class="button primary">新增经验</button>
+            <details class="bank-transfer">
+              <summary>导入 / 导出</summary>
+              <div>
+                <button id="memory-export" class="button subtle">
+                  导出经验库</button
+                ><label class="button subtle file-button"
+                  >导入经验库<input
+                    id="memory-import"
+                    type="file"
+                    accept="application/json,.json"
+                /></label>
+              </div>
+            </details>
+          </div>
         </div>
-        <p id="pool-counts" class="muted small"></p>
-        <p class="muted small">
-          每池超过 10 条时，使用全局模型自动合并为 5 条，每条最多 800
-          字。直接替换，不保留历史；失败时保留经验，可重试。
-        </p>
-        <button id="compression-retry" class="button subtle" hidden>
-          重试压缩超限经验池
-        </button>
-        <div id="experience-list"></div>
-      </section>
-      <details id="manual-section" class="detail-block" hidden>
-        <summary>手动添加正式经验</summary>
-        <form id="experience-form">
-          <div class="field">
-            <label for="experience-pool">适用身份</label
-            ><select id="experience-pool"></select>
-          </div>
-          <div class="field">
-            <label for="experience-text">经验内容</label
-            ><textarea
-              id="experience-text"
-              required
-              maxlength="800"
-              placeholder="例如：任务成功只能说明没有失败票，不能单独证明队员的身份。"
-            ></textarea>
-          </div>
-          <button id="add-experience" class="button primary" type="submit">
-            保存经验
+        <div
+          id="pool-tabs"
+          class="pool-tabs"
+          role="group"
+          aria-label="筛选经验身份"
+        ></div>
+        <div class="bank-compression">
+          <span>每池超过 10 条时自动压成 5 条，失败保留原文。</span
+          ><button id="compression-retry" class="text-button" hidden>
+            重试压缩
           </button>
-        </form>
-      </details>
+        </div>
+        <div
+          id="experience-layout"
+          class="experience-layout"
+          data-editing="false"
+        >
+          <div
+            id="experience-list"
+            class="workspace-scroll experience-list"
+            aria-label="经验列表"
+          ></div>
+          <section class="experience-editor" aria-label="编辑经验">
+            <div id="experience-editor-empty" class="workspace-empty">
+              <span aria-hidden="true">▤</span>
+              <h3>选择一条经验</h3>
+              <p>
+                在列表中查看摘要，选中后在这里编辑。<br />也可以直接新增经验。
+              </p>
+            </div>
+            <form id="experience-form" hidden>
+              <div class="editor-heading">
+                <button id="experience-back" type="button" class="text-button">
+                  ← 返回列表
+                </button>
+                <h3 id="experience-editor-title">编辑经验</h3>
+                <span id="experience-editor-state" class="muted small"></span
+                ><button
+                  id="experience-reload"
+                  type="button"
+                  class="text-button"
+                >
+                  还原已保存内容
+                </button>
+              </div>
+              <div class="workspace-scroll editor-fields">
+                <div class="field">
+                  <label for="experience-pool">适用身份</label
+                  ><select id="experience-pool"></select>
+                </div>
+                <div class="field">
+                  <label for="experience-text">经验内容</label
+                  ><textarea
+                    id="experience-text"
+                    required
+                    maxlength="800"
+                    placeholder="写明可复用的判断方法、适用条件和边界。"
+                  ></textarea
+                  ><small id="experience-length"></small>
+                </div>
+              </div>
+              <footer class="workspace-actions">
+                <button
+                  id="experience-delete"
+                  type="button"
+                  class="text-button"
+                  hidden
+                >
+                  删除经验</button
+                ><button
+                  id="add-experience"
+                  class="button primary"
+                  type="submit"
+                >
+                  保存修改
+                </button>
+              </footer>
+            </form>
+          </section>
+        </div>
+      </section>
+    </dialog>
+    <dialog id="archive-dialog" class="modal archive-modal">
+      <div class="modal-heading">
+        <div>
+          <p class="eyebrow">本机单局档案</p>
+          <h2 id="archive-title">完整档案</h2>
+        </div>
+        <button
+          class="icon-button"
+          data-close="archive-dialog"
+          aria-label="关闭完整档案"
+        >
+          ×
+        </button>
+      </div>
+      <div id="archive-content" class="workspace-scroll"></div>
     </dialog>
     <div id="toast" class="toast" role="status" hidden></div>
   </body>
